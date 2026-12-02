@@ -310,7 +310,7 @@ class BitcoinKit : AbstractKit {
         checkpoint: Checkpoint
     ) = when (networkType) {
         NetworkType.MainNet -> {
-            val hsBlockHashFetcher = HsBlockHashFetcher("https://api.blocksdecoded.com/v1/blockchains/bitcoin")
+            val hsBlockHashFetcher = HsBlockHashFetcher("blockchains/bitcoin")
             if (syncMode is SyncMode.Blockchair) {
                 val blockchairApi = BlockchairApi(network.blockchairChainId)
                 val blockchairBlockHashFetcher = BlockchairBlockHashFetcher(blockchairApi)

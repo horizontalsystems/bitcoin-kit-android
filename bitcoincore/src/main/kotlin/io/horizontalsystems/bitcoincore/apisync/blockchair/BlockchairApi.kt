@@ -2,6 +2,7 @@ package io.horizontalsystems.bitcoincore.apisync.blockchair
 
 import com.eclipsesource.json.Json
 import com.eclipsesource.json.JsonObject
+import io.horizontalsystems.bitcoincore.apisync.HsApi
 import io.horizontalsystems.bitcoincore.apisync.model.AddressItem
 import io.horizontalsystems.bitcoincore.apisync.model.BlockHeaderItem
 import io.horizontalsystems.bitcoincore.apisync.model.TransactionItem
@@ -16,7 +17,7 @@ import java.util.TimeZone
 class BlockchairApi(
     private val chainId: String,
 ) {
-    private val apiManager = ApiManager("https://api.blocksdecoded.com/v1/blockchair")
+    private val apiManager = ApiManager("${HsApi.URL}/blockchair", HsApi.headers)
     private val limit = 10000
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
 

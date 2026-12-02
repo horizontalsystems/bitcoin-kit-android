@@ -14,7 +14,11 @@ import java.net.URL
 import java.util.concurrent.TimeUnit
 import java.util.logging.Logger
 
-class ApiManager(private val host: String) {
+class ApiManager(
+    private val host: String,
+    // Added to every request to [host]; read for each request.
+    private val headers: () -> Map<String, String> = { emptyMap() },
+) {
     private val logger = Logger.getLogger("ApiManager")
 
     @Throws
@@ -31,6 +35,7 @@ class ApiManager(private val host: String) {
                         readTimeout = 60000
                         setRequestProperty("Accept", "application/json")
                         setRequestProperty("content-type", "application/json")
+                        headers().forEach { (name, value) -> setRequestProperty(name, value) }
                     }.getInputStream()
         } catch (exception: IOException) {
             throw ApiManagerException.Other("${exception.javaClass.simpleName}: $host")
@@ -48,6 +53,7 @@ class ApiManager(private val host: String) {
             val urlConnection = url.openConnection() as HttpURLConnection
             urlConnection.requestMethod = "POST"
             urlConnection.setRequestProperty("Content-Type", "application/json")
+            headers().forEach { (name, value) -> urlConnection.setRequestProperty(name, value) }
             val out = BufferedOutputStream(urlConnection.outputStream)
             val writer = BufferedWriter(OutputStreamWriter(out, "UTF-8"))
             writer.write(data)
@@ -74,7 +80,10 @@ class ApiManager(private val host: String) {
                     readTimeout(60000, TimeUnit.MILLISECONDS)
                 }.build()
 
-            httpClient.newCall(Request.Builder().url(url).build())
+            val request = Request.Builder().url(url)
+            headers().forEach { (name, value) -> request.header(name, value) }
+
+            httpClient.newCall(request.build())
                     .execute()
                     .use { response ->
 

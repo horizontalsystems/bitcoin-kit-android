@@ -267,7 +267,7 @@ class BitcoinCashKit : AbstractKit {
             NetworkType.TestNet -> {
                 BlockchainComApi(
                     transactionApiUrl = "https://api.haskoin.com/bchtest/blockchain",
-                    blockHashFetcher = HsBlockHashFetcher("https://api.blocksdecoded.com/v1/blockchains/bitcoin-cash")
+                    blockHashFetcher = HsBlockHashFetcher("blockchains/bitcoin-cash")
                 )
             }
         }

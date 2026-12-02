@@ -3,8 +3,9 @@ package io.horizontalsystems.bitcoincore.apisync
 import io.horizontalsystems.bitcoincore.apisync.blockchair.IBlockHashFetcher
 import io.horizontalsystems.bitcoincore.managers.ApiManager
 
-class HsBlockHashFetcher(url: String) : IBlockHashFetcher {
-    private val apiManager = ApiManager(url)
+/** Looks block hashes up at [HsApi.URL]; [blockchainPath] is the chain's path there, such as "blockchains/bitcoin". */
+class HsBlockHashFetcher(blockchainPath: String) : IBlockHashFetcher {
+    private val apiManager = ApiManager("${HsApi.URL}/$blockchainPath", HsApi.headers)
 
     override fun fetch(heights: List<Int>): Map<Int, String> {
         val joinedHeights = heights.sorted().joinToString(",") { it.toString() }

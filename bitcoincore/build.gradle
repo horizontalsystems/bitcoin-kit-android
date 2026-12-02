@@ -79,6 +79,7 @@ dependencies {
 
     // Test helpers
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.5.0'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.6.1'
     testImplementation "com.nhaarman.mockitokotlin2:mockito-kotlin:2.2.0"
     testImplementation "org.powermock:powermock-api-mockito2:2.0.7"
