@@ -63,6 +63,7 @@ val ScriptType.purpose: Purpose?
         ScriptType.P2PKH -> Purpose.BIP44
 
         ScriptType.P2SH,
+        ScriptType.P2SH32,
         ScriptType.P2WPKHSH -> Purpose.BIP49
 
         ScriptType.P2WSH,

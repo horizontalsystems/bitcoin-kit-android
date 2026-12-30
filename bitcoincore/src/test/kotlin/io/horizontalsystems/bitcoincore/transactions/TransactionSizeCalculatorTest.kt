@@ -5,6 +5,7 @@ import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType
 import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType.P2PK
 import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType.P2PKH
 import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType.P2SH
+import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType.P2SH32
 import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType.P2WPKH
 import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType.P2WPKHSH
 import org.junit.Assert.assertEquals
@@ -42,6 +43,7 @@ class TransactionSizeCalculatorTest {
     fun testOutputSize() {
         assertEquals(34, calculator.outputSize(P2PKH))
         assertEquals(32, calculator.outputSize(P2SH))
+        assertEquals(44, calculator.outputSize(P2SH32))
         assertEquals(44, calculator.outputSize(P2PK))
         assertEquals(31, calculator.outputSize(P2WPKH))
         assertEquals(32, calculator.outputSize(P2WPKHSH))
