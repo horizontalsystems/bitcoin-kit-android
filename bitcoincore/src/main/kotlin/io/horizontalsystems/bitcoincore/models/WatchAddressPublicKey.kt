@@ -15,6 +15,7 @@ class WatchAddressPublicKey(
             }
 
             ScriptType.P2SH,
+            ScriptType.P2SH32,
             ScriptType.P2WSH,
             ScriptType.P2WPKHSH -> {
                 scriptHashP2WPKH = data
