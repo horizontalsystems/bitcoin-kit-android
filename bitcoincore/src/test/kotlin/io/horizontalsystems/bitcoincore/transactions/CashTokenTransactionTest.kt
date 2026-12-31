@@ -3,6 +3,7 @@ package io.horizontalsystems.bitcoincore.transactions
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import io.horizontalsystems.bitcoincore.core.DataProvider
 import io.horizontalsystems.bitcoincore.core.IPublicKeyManager
 import io.horizontalsystems.bitcoincore.core.IStorage
 import io.horizontalsystems.bitcoincore.core.PluginManager
@@ -13,10 +14,13 @@ import io.horizontalsystems.bitcoincore.extensions.toHexString
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.bitcoincore.io.BitcoinInputMarkable
 import io.horizontalsystems.bitcoincore.managers.UnspentOutputProvider
+import io.horizontalsystems.bitcoincore.models.BalanceInfo
+import io.horizontalsystems.bitcoincore.models.BlockInfo
 import io.horizontalsystems.bitcoincore.models.CashToken
 import io.horizontalsystems.bitcoincore.models.PublicKey
 import io.horizontalsystems.bitcoincore.models.Transaction
 import io.horizontalsystems.bitcoincore.models.TransactionDataSortType
+import io.horizontalsystems.bitcoincore.models.TransactionInfo
 import io.horizontalsystems.bitcoincore.models.TransactionInput
 import io.horizontalsystems.bitcoincore.models.TransactionMetadata
 import io.horizontalsystems.bitcoincore.models.TransactionOutput
@@ -53,6 +57,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.experimental.or
 
 class CashTokenTransactionTest {
@@ -264,6 +270,36 @@ class CashTokenTransactionTest {
             build(60, "bitcoincash:qqg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zye3kwllue")
         }
         assertEquals(listOf(40L, 60L), build(60, "bitcoincash:rvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxjphuapr0").tokens())
+    }
+
+    @Test
+    fun testBalanceUpdateWithoutCoins() {
+        val balances = LinkedBlockingQueue<Map<String, Long>>()
+        val dataProvider = DataProvider(storage, unspentOutputProvider, mock())
+        dataProvider.listener = object : DataProvider.Listener {
+            override fun onTransactionsUpdate(inserted: List<TransactionInfo>, updated: List<TransactionInfo>) = Unit
+            override fun onTransactionsDelete(hashes: List<String>) = Unit
+            override fun onLastBlockInfoUpdate(blockInfo: BlockInfo) = Unit
+            override fun onBalanceUpdate(balance: BalanceInfo) {
+                balances.add(dataProvider.cashTokenBalances)
+            }
+        }
+        assertEquals(mapOf<String, Long>(), dataProvider.cashTokenBalances)
+
+        val tokens = unspentOutput(1000, CashToken(musd, 100))
+        whenever(storage.getUnspentOutputs()).thenReturn(listOf(tokens))
+        var balance: Map<String, Long>? = null
+        // The provider starts to listen on another thread, so the first call can be too early
+        repeat(10) {
+            if (balance == null) {
+                dataProvider.onTransactionsDelete(listOf())
+                balance = balances.poll(1, TimeUnit.SECONDS)
+            }
+        }
+        dataProvider.clear()
+
+        assertEquals(mapOf(musd to 100L), balance)
+        assertEquals(0L, dataProvider.balance.spendable)
     }
 
     @Test
