@@ -323,14 +323,14 @@ A token is identified by its *category*, and amounts are in its smallest unit. O
 ```kotlin
 val category = "905c7a59452f4d2bad9a5d4938dd1c3e08aa77148b34d42ec5d5b7e419216e70"
 
-bitcoinCashKit.tokenBalances[category]
+bitcoinCashKit.tokenBalances[category]?.spendable
 bitcoinCashKit.receiveTokenAddress()
 
 bitcoinCashKit.sendTokenFee(address = "bitcoincash:zr6m7j9njldwwzlg9v7v53unlr4jkmx6eycnjehshe", category = category, amount = 1000000, feeRate = 1)
 bitcoinCashKit.sendToken(address = "bitcoincash:zr6m7j9njldwwzlg9v7v53unlr4jkmx6eycnjehshe", category = category, amount = 1000000, feeRate = 1, sortType = TransactionDataSortType.Shuffle)
 ```
 
-The receiver needs an address that supports tokens. The fee is paid in BCH. The tokens of a transaction are in `cashToken` of its inputs and outputs, and `onTransactionsUpdate` tells when to read `tokenBalances` again.
+The receiver needs an address that supports tokens. The fee is paid in BCH. The tokens of a transaction are in `cashToken` of its inputs and outputs, and `onBalanceUpdate` tells when to read `tokenBalances` again.
 
 # litecoinkit
 

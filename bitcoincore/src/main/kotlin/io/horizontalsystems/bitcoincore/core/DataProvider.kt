@@ -54,7 +54,7 @@ class DataProvider(
         }
 
     // Tokens can move while the balance in coins stays the same
-    var cashTokenBalances: Map<String, Long> = unspentOutputProvider.getCashTokenBalances()
+    var cashTokenBalances: Map<String, BalanceInfo> = unspentOutputProvider.getCashTokenBalances()
         private set(value) {
             if (value != field) {
                 field = value

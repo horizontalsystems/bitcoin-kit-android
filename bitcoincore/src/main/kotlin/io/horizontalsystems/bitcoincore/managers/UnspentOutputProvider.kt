@@ -52,8 +52,19 @@ class UnspentOutputProvider(
         return BalanceInfo(spendable, unspendableTimeLocked, unspendableNotRelayed)
     }
 
-    fun getCashTokenBalances(): Map<String, Long> {
-        return getSpendableCashTokenUtxo()
+    fun getCashTokenBalances(): Map<String, BalanceInfo> {
+        val spendable = tokenAmounts { isSpendable(it) }
+        val unspendableTimeLocked = tokenAmounts { !pluginManager.isSpendable(it) }
+        val unspendableNotRelayed = tokenAmounts { it.transaction.status != Transaction.Status.RELAYED }
+
+        return (spendable.keys + unspendableTimeLocked.keys + unspendableNotRelayed.keys).associateWith {
+            BalanceInfo(spendable[it] ?: 0, unspendableTimeLocked[it] ?: 0, unspendableNotRelayed[it] ?: 0)
+        }
+    }
+
+    private fun tokenAmounts(filter: (UnspentOutput) -> Boolean): Map<String, Long> {
+        return allUtxo(withCashToken = true)
+            .filter(filter)
             .mapNotNull { it.output.cashToken }
             .filter { it.nft == null }
             .groupBy({ it.category }, { it.amount })

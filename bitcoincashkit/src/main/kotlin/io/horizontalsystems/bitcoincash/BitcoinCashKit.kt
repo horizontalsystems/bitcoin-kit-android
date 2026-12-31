@@ -27,6 +27,7 @@ import io.horizontalsystems.bitcoincore.managers.ApiSyncStateManager
 import io.horizontalsystems.bitcoincore.managers.Bip44RestoreKeyConverter
 import io.horizontalsystems.bitcoincore.managers.BlockchairCashRestoreKeyConverter
 import io.horizontalsystems.bitcoincore.models.Address
+import io.horizontalsystems.bitcoincore.models.BalanceInfo
 import io.horizontalsystems.bitcoincore.models.Checkpoint
 import io.horizontalsystems.bitcoincore.models.TransactionDataSortType
 import io.horizontalsystems.bitcoincore.models.WatchAddressPublicKey
@@ -165,9 +166,9 @@ class BitcoinCashKit : AbstractKit {
     }
 
     /**
-     * Spendable amount of every token in its smallest unit, by category. Tokens beside an NFT are not counted.
+     * Balance of every token in its smallest unit, by category. Tokens beside an NFT are not counted.
      */
-    val tokenBalances: Map<String, Long>
+    val tokenBalances: Map<String, BalanceInfo>
         get() = bitcoinCore.cashTokenBalances
 
     /**

@@ -170,14 +170,14 @@ class CashTokenTransactionTest {
         assertEquals(signedTransaction, TransactionSerializer.serialize(transaction.build()).toHexString())
     }
 
-    private fun unspentOutput(value: Long, token: CashToken? = null): UnspentOutput {
+    private fun unspentOutput(value: Long, token: CashToken? = null, status: Int = Transaction.Status.RELAYED): UnspentOutput {
         val key = wallet.publicKey(0, 0, true)
         val address = converter.convert(key, ScriptType.P2PKH)
         val output = TransactionOutput(
             value, 0, (token?.serialize() ?: byteArrayOf()) + address.lockingScript, ScriptType.P2PKH, address.stringValue, address.lockingScriptPayload, key
         )
         output.transactionHash = ByteArray(32) { (value + (token?.amount ?: 0)).toByte() }
-        return UnspentOutput(output, key, Transaction().apply { status = Transaction.Status.RELAYED }, null)
+        return UnspentOutput(output, key, Transaction().apply { this.status = status }, null)
     }
 
     private fun setUnspentOutputs(vararg unspentOutputs: UnspentOutput) {
@@ -203,7 +203,16 @@ class CashTokenTransactionTest {
 
         assertEquals(listOf(coin), unspentOutputProvider.getSpendableUtxo(UtxoFilters()))
         assertEquals(50000, unspentOutputProvider.getBalance().spendable)
-        assertEquals(mapOf(musd to 120L, other to 5L), unspentOutputProvider.getCashTokenBalances())
+        assertEquals(mapOf(musd to BalanceInfo(120, 0, 0), other to BalanceInfo(5, 0, 0)), unspentOutputProvider.getCashTokenBalances())
+    }
+
+    @Test
+    fun testBalance_notRelayed() {
+        val change = unspentOutput(1000, CashToken(musd, 99), Transaction.Status.NEW)
+        val nft = unspentOutput(1000, CashToken(musd, 7, CashToken.Nft(CashToken.Capability.None)), Transaction.Status.NEW)
+        setUnspentOutputs(change, unspentOutput(1000, CashToken(musd, 20)), unspentOutput(1000, CashToken(other, 5), Transaction.Status.NEW), nft)
+
+        assertEquals(mapOf(musd to BalanceInfo(20, 0, 99), other to BalanceInfo(0, 0, 5)), unspentOutputProvider.getCashTokenBalances())
     }
 
     @Test
@@ -274,7 +283,7 @@ class CashTokenTransactionTest {
 
     @Test
     fun testBalanceUpdateWithoutCoins() {
-        val balances = LinkedBlockingQueue<Map<String, Long>>()
+        val balances = LinkedBlockingQueue<Map<String, BalanceInfo>>()
         val dataProvider = DataProvider(storage, unspentOutputProvider, mock())
         dataProvider.listener = object : DataProvider.Listener {
             override fun onTransactionsUpdate(inserted: List<TransactionInfo>, updated: List<TransactionInfo>) = Unit
@@ -284,11 +293,11 @@ class CashTokenTransactionTest {
                 balances.add(dataProvider.cashTokenBalances)
             }
         }
-        assertEquals(mapOf<String, Long>(), dataProvider.cashTokenBalances)
+        assertEquals(mapOf<String, BalanceInfo>(), dataProvider.cashTokenBalances)
 
         val tokens = unspentOutput(1000, CashToken(musd, 100))
         whenever(storage.getUnspentOutputs()).thenReturn(listOf(tokens))
-        var balance: Map<String, Long>? = null
+        var balance: Map<String, BalanceInfo>? = null
         // The provider starts to listen on another thread, so the first call can be too early
         repeat(10) {
             if (balance == null) {
@@ -298,7 +307,7 @@ class CashTokenTransactionTest {
         }
         dataProvider.clear()
 
-        assertEquals(mapOf(musd to 100L), balance)
+        assertEquals(mapOf(musd to BalanceInfo(100, 0, 0)), balance)
         assertEquals(0L, dataProvider.balance.spendable)
     }
 
