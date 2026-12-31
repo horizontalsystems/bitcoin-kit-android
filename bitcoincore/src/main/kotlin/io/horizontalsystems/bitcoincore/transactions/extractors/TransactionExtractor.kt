@@ -27,7 +27,8 @@ class TransactionExtractor(
     private val addressConverter: IAddressConverter,
     private val storage: IStorage,
     private val pluginManager: PluginManager,
-    private val metadataExtractor: TransactionMetadataExtractor
+    private val metadataExtractor: TransactionMetadataExtractor,
+    private val cashTokens: Boolean = false
 ) {
 
     fun extractOutputs(transaction: FullTransaction) {
@@ -36,7 +37,7 @@ class TransactionExtractor(
             val payload: ByteArray
             val scriptType: ScriptType
 
-            val lockingScript = output.lockingScript
+            val lockingScript = lockingScriptWithoutToken(output)
 
             if (isP2PKH(lockingScript)) {
                 payload = lockingScript.copyOfRange(3, 23)
@@ -145,6 +146,12 @@ class TransactionExtractor(
             } catch (e: Exception) {
             }
         }
+    }
+
+    private fun lockingScriptWithoutToken(output: TransactionOutput): ByteArray {
+        val token = (if (cashTokens) output.cashToken else null) ?: return output.lockingScript
+
+        return output.lockingScript.drop(token.serialize().size).toByteArray()
     }
 
     private fun getPublicKey(output: TransactionOutput): PublicKey? {

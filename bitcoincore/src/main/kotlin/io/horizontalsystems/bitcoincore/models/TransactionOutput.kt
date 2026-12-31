@@ -56,6 +56,10 @@ class TransactionOutput() {
     var pluginId: Byte? = null
     var pluginData: String? = null
 
+    // Only on Bitcoin Cash, where the token is written in front of the locking script
+    val cashToken: CashToken?
+        get() = CashToken.parse(lockingScript)
+
     @Ignore
     var signatureScriptFunction: ((List<ByteArray>) -> ByteArray)? = null
 

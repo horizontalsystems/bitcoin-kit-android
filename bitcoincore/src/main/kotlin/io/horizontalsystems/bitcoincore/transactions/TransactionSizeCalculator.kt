@@ -101,7 +101,7 @@ class TransactionSizeCalculator {
             outputWeight += when (output.scriptType) {
                 ScriptType.NULL_DATA -> outputSize(lockingScriptSize = output.lockingScript.size) * 4
                 ScriptType.UNKNOWN -> throw IllegalStateException("Unknown output script type")
-                else -> outputSize(output.scriptType) * 4
+                else -> (outputSize(output.scriptType) + (output.cashToken?.serialize()?.size ?: 0)) * 4
             }
         }
 

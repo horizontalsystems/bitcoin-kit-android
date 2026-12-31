@@ -56,6 +56,8 @@ import io.horizontalsystems.bitcoincore.serializers.TransactionSerializer
 import io.horizontalsystems.bitcoincore.transactions.TransactionCreator
 import io.horizontalsystems.bitcoincore.transactions.TransactionFeeCalculator
 import io.horizontalsystems.bitcoincore.transactions.TransactionSyncer
+import io.horizontalsystems.bitcoincore.transactions.builder.CashTokenTransactionBuilder
+import io.horizontalsystems.bitcoincore.transactions.builder.MutableTransaction
 import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType
 import io.horizontalsystems.bitcoincore.utils.AddressConverterChain
 import io.horizontalsystems.bitcoincore.utils.DirectExecutor
@@ -80,6 +82,7 @@ class BitcoinCore(
     private val transactionCreator: TransactionCreator?,
     private val transactionFeeCalculator: TransactionFeeCalculator?,
     private val replacementTransactionBuilder: ReplacementTransactionBuilder?,
+    private val cashTokenTransactionBuilder: CashTokenTransactionBuilder?,
     private val paymentAddressParser: PaymentAddressParser,
     private val syncManager: SyncManager,
     private val purpose: Purpose,
@@ -154,6 +157,7 @@ class BitcoinCore(
 
     //  DataProvider getters
     val balance get() = dataProvider.balance
+    val cashTokenBalances get() = dataProvider.cashTokenBalances
     val lastBlockInfo get() = dataProvider.lastBlockInfo
     val syncState get() = syncManager.syncState
 
@@ -307,6 +311,34 @@ class BitcoinCore(
             changeToFirstInput = changeToFirstInput,
             filters = filters,
         ) ?: throw CoreError.ReadOnlyCore
+    }
+
+    fun sendCashToken(
+        address: String,
+        category: String,
+        amount: Long,
+        feeRate: Int,
+        sortType: TransactionDataSortType
+    ): FullTransaction {
+        val transactionCreator = this.transactionCreator ?: throw CoreError.ReadOnlyCore
+
+        return transactionCreator.create(cashTokenTransaction(address, category, amount, feeRate, sortType))
+    }
+
+    fun cashTokenFee(address: String, category: String, amount: Long, feeRate: Int): Long {
+        val transaction = cashTokenTransaction(address, category, amount, feeRate, TransactionDataSortType.None)
+
+        return transaction.inputsToSign.sumOf { it.previousOutput.value } - transaction.outputs.sumOf { it.value }
+    }
+
+    private fun cashTokenTransaction(
+        address: String,
+        category: String,
+        amount: Long,
+        feeRate: Int,
+        sortType: TransactionDataSortType
+    ): MutableTransaction {
+        return cashTokenTransactionBuilder?.buildTransaction(address, category, amount, feeRate, sortType) ?: throw CoreError.ReadOnlyCore
     }
 
     fun redeem(unspentOutput: UnspentOutput, address: String, memo: String?, feeRate: Int, sortType: TransactionDataSortType, rbfEnabled: Boolean): FullTransaction {

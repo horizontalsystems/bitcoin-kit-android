@@ -53,6 +53,9 @@ class DataProvider(
             }
         }
 
+    val cashTokenBalances: Map<String, Long>
+        get() = unspentOutputProvider.getCashTokenBalances()
+
     var lastBlockInfo: BlockInfo?
         private set
 

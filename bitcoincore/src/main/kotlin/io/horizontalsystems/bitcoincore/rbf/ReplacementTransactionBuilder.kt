@@ -279,6 +279,9 @@ class ReplacementTransactionBuilder(
 
         check(originalFullInfo.inputs.any { it.input.rbfEnabled }) { throw BuildError.RbfNotEnabled }
 
+        // A replacement has only coins in its outputs, and the tokens would be lost
+        check(fixedUtxo.all { it.cashToken == null }) { throw BuildError.InvalidTransaction("Can not replace a transaction with tokens") }
+
         val originalSize = sizeCalculator.transactionSize(previousOutputs = fixedUtxo, outputs = originalFullInfo.outputs)
 
         val originalFeeRate = (originalFee / originalSize).toInt()

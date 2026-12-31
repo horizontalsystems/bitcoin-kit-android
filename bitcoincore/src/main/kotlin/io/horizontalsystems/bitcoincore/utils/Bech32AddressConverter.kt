@@ -132,6 +132,13 @@ class CashAddressConverter(
         return CashAddress(correctedAddress, data.copyOfRange(1, data.size), version, addressType)
     }
 
+    /**
+     * @return The same address in the form that tells a sender that the wallet knows tokens
+     */
+    fun tokenAware(address: CashAddress): CashAddress {
+        return encode(address.lockingScriptPayload, address.type, address.type.ordinal + 2)
+    }
+
     override fun convert(lockingScriptPayload: ByteArray, scriptType: ScriptType): CashAddress {
         val addressType = when (scriptType) {
             ScriptType.P2PKH,
@@ -141,6 +148,10 @@ class CashAddressConverter(
             else -> throw AddressFormatException("Unknown Address Type")
         }
 
+        return encode(lockingScriptPayload, addressType, addressType.ordinal)
+    }
+
+    private fun encode(lockingScriptPayload: ByteArray, addressType: AddressType, versionType: Int): CashAddress {
         val payloadSize = lockingScriptPayload.size
         val encodedSize = when (payloadSize * 8) {
             160 -> 0
@@ -154,7 +165,7 @@ class CashAddressConverter(
             else -> throw AddressFormatException("Invalid address length")
         }
 
-        val version = (addressType.ordinal shl 3) or encodedSize
+        val version = (versionType shl 3) or encodedSize
         val data = byteArrayOf(version.toByte()) + lockingScriptPayload
 
         // Reserve the number of bytes required for a 5-bit packed version of a

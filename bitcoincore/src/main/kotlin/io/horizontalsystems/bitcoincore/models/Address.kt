@@ -69,6 +69,9 @@ class CashAddress(
     val type: AddressType
 ) : Address {
 
+    val tokenAware: Boolean
+        get() = version shr 3 >= 2
+
     override val scriptType: ScriptType
         get() = when (type) {
             AddressType.PubKeyHash -> ScriptType.P2PKH

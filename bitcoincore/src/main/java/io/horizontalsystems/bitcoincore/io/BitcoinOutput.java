@@ -107,7 +107,7 @@ public final class BitcoinOutput {
             writeByte(0xfd);
             writeByte((int) (n & 0xff));
             writeByte((int) ((n >> 8) & 0xff));
-        } else if (n <= 0xffffffff) {
+        } else if (n <= 0xffffffffL) {
             writeByte(0xfe);
             writeInt((int) n);
         } else {

@@ -4,6 +4,8 @@ import com.eclipsesource.json.Json
 import com.eclipsesource.json.JsonArray
 import com.eclipsesource.json.JsonObject
 import io.horizontalsystems.bitcoincore.core.IPluginOutputData
+import io.horizontalsystems.bitcoincore.extensions.hexToByteArray
+import io.horizontalsystems.bitcoincore.extensions.toHexString
 
 open class TransactionInfo {
     var uid: String = ""
@@ -80,7 +82,8 @@ open class TransactionInfo {
                 val input = TransactionInputInfo(
                         mine = it.get("mine").asBoolean(),
                         value = if (it.get("value")?.isNull == false) it.get("value")?.asLong() else null,
-                        address = if (it.get("address")?.isNull == false) it.get("address")?.asString() else null)
+                        address = if (it.get("address")?.isNull == false) it.get("address")?.asString() else null,
+                        cashToken = parseCashToken(it))
 
                 inputs.add(input)
             }
@@ -100,12 +103,17 @@ open class TransactionInfo {
                         address = if (it.get("address")?.isNull == false) it.get("address")?.asString() else null,
                         memo = if (it.get("memo")?.isNull == false) it.get("memo")?.asString() else null,
                         pluginId = if (it.get("pluginId")?.isNull == false) it.get("pluginId")?.asString()?.toByte() else null,
-                        pluginDataString = if (it.get("pluginDataString")?.isNull == false) it.get("pluginDataString")?.asString() else null)
+                        pluginDataString = if (it.get("pluginDataString")?.isNull == false) it.get("pluginDataString")?.asString() else null,
+                        cashToken = parseCashToken(it))
 
                 outputs.add(output)
             }
         }
         return outputs
+    }
+
+    private fun parseCashToken(jsonObject: JsonObject): CashToken? {
+        return jsonObject.get("cashToken")?.let { CashToken.parse(it.asString().hexToByteArray()) }
     }
 
     private fun outputsToJson(outputs: List<TransactionOutputInfo>): JsonArray {
@@ -119,6 +127,7 @@ open class TransactionInfo {
             outputObj.add("pluginId", it.pluginId?.toString())
             outputObj.add("pluginDataString", it.pluginDataString)
             outputObj.add("memo", it.memo)
+            it.cashToken?.let { token -> outputObj.add("cashToken", token.serialize().toHexString()) }
             jsonArray.add(outputObj)
         }
         return jsonArray
@@ -131,6 +140,7 @@ open class TransactionInfo {
             inputObj.add("mine", input.mine)
             input.value?.let { inputObj.add("value", it) }
             inputObj.add("address", input.address)
+            input.cashToken?.let { token -> inputObj.add("cashToken", token.serialize().toHexString()) }
             jsonArray.add(inputObj)
         }
         return jsonArray
@@ -173,7 +183,12 @@ enum class TransactionStatus(val code: Int) {
     }
 }
 
-data class TransactionInputInfo(val mine: Boolean, val value: Long? = null, val address: String? = null)
+data class TransactionInputInfo(
+    val mine: Boolean,
+    val value: Long? = null,
+    val address: String? = null,
+    val cashToken: CashToken? = null
+)
 
 data class TransactionOutputInfo(
     val mine: Boolean,
@@ -184,6 +199,7 @@ data class TransactionOutputInfo(
     val pluginId: Byte? = null,
     val pluginData: IPluginOutputData? = null,
     internal val pluginDataString: String? = null,
+    val cashToken: CashToken? = null,
 )
 
 data class BlockInfo(

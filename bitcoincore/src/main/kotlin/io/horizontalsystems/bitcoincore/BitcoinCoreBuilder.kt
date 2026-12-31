@@ -98,6 +98,7 @@ import io.horizontalsystems.bitcoincore.transactions.TransactionSendTimer
 import io.horizontalsystems.bitcoincore.transactions.TransactionSender
 import io.horizontalsystems.bitcoincore.transactions.TransactionSizeCalculator
 import io.horizontalsystems.bitcoincore.transactions.TransactionSyncer
+import io.horizontalsystems.bitcoincore.transactions.builder.CashTokenTransactionBuilder
 import io.horizontalsystems.bitcoincore.transactions.builder.EcdsaInputSigner
 import io.horizontalsystems.bitcoincore.transactions.builder.InputSetter
 import io.horizontalsystems.bitcoincore.transactions.builder.LockTimeSetter
@@ -348,7 +349,7 @@ class BitcoinCoreBuilder {
             MyOutputsCache.create(storage),
             TransactionOutputProvider(storage)
         )
-        val transactionExtractor = TransactionExtractor(addressConverter, storage, pluginManager, metadataExtractor)
+        val transactionExtractor = TransactionExtractor(addressConverter, storage, pluginManager, metadataExtractor, network.cashTokens)
 
         val conflictsResolver = TransactionConflictsResolver(storage)
         val ignorePendingIncoming = syncMode is BitcoinCore.SyncMode.Blockchair
@@ -454,6 +455,7 @@ class BitcoinCoreBuilder {
         var transactionSender: TransactionSender? = null
         var transactionCreator: TransactionCreator? = null
         var replacementTransactionBuilder: ReplacementTransactionBuilder? = null
+        var cashTokenTransactionBuilder: CashTokenTransactionBuilder? = null
 
         if (privateWallet != null) {
             val ecdsaInputSigner = EcdsaInputSigner(privateWallet, network)
@@ -502,6 +504,11 @@ class BitcoinCoreBuilder {
             replacementTransactionBuilder = ReplacementTransactionBuilder(
                 storage, transactionSizeCalculator, dustCalculator, metadataExtractor, pluginManager, unspentOutputProvider, publicKeyManager, conflictsResolver, lockTimeSetter
             )
+            if (network.cashTokens) {
+                cashTokenTransactionBuilder = CashTokenTransactionBuilder(
+                    unspentOutputProvider, publicKeyManager, addressConverter, purpose.scriptType, transactionSizeCalculator, lockTimeSetter, transactionDataSorterFactory
+                )
+            }
         }
 
         val bitcoinCore = BitcoinCore(
@@ -513,6 +520,7 @@ class BitcoinCoreBuilder {
             transactionCreator,
             transactionFeeCalculator,
             replacementTransactionBuilder,
+            cashTokenTransactionBuilder,
             paymentAddressParser,
             syncManager,
             purpose,

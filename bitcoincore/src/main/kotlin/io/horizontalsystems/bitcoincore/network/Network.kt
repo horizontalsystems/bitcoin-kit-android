@@ -35,4 +35,5 @@ abstract class Network {
 
     open val sigHashForked: Boolean = false
     open val sigHashValue = Sighash.ALL
+    open val cashTokens: Boolean = false
 }

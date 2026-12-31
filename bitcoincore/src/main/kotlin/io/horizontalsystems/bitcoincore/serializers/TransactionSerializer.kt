@@ -104,6 +104,7 @@ object TransactionSerializer {
             val previousOutput = checkNotNull(inputToSign.previousOutput) { throw Exception("no previous output") }
 
             buffer.write(InputSerializer.serializeOutpoint(inputToSign))
+            previousOutput.cashToken?.let { buffer.write(it.serialize()) }
 
             when (previousOutput.scriptType) {
                 ScriptType.P2SH -> {
