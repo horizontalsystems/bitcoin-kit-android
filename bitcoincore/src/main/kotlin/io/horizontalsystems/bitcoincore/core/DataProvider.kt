@@ -53,6 +53,15 @@ class DataProvider(
             }
         }
 
+    // Tokens can move while the balance in coins stays the same
+    var cashTokenBalances: Map<String, BalanceInfo> = unspentOutputProvider.getCashTokenBalances()
+        private set(value) {
+            if (value != field) {
+                field = value
+                listener?.onBalanceUpdate(balance)
+            }
+        }
+
     var lastBlockInfo: BlockInfo?
         private set
 
@@ -63,7 +72,10 @@ class DataProvider(
 
         balanceUpdateFlow
                 .debounce(500)
-                .onEach { balance = unspentOutputProvider.getBalance() }
+                .onEach {
+                    balance = unspentOutputProvider.getBalance()
+                    cashTokenBalances = unspentOutputProvider.getCashTokenBalances()
+                }
                 .launchIn(scope)
     }
 

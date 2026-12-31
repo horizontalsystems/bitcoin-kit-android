@@ -67,7 +67,14 @@ class SegwitAddressConverter(addressSegwitHrp: String) : Bech32AddressConverter(
     }
 }
 
-class CashAddressConverter(addressSegwitHrp: String) : Bech32AddressConverter(addressSegwitHrp) {
+/**
+ * @param cashTokens Accept the token-aware and 32-byte script hash addresses of Bitcoin Cash.
+ *                   eCash shares the address format but has neither of them.
+ */
+class CashAddressConverter(
+    addressSegwitHrp: String,
+    private val cashTokens: Boolean = true
+) : Bech32AddressConverter(addressSegwitHrp) {
     override fun convert(addressString: String): CashAddress {
         var correctedAddress = addressString
         if (addressString.indexOf(":") < 0) {
@@ -99,9 +106,11 @@ class CashAddressConverter(addressSegwitHrp: String) : Bech32AddressConverter(ad
             throw AddressFormatException("First bit is reserved")
         }
 
-        val addressType = when ((version shr 3) and 0x1f) {
-            0 -> AddressType.PubKeyHash
-            1 -> AddressType.ScriptHash
+        // Types 2 and 3 are the token-aware forms of 0 and 1 and have the same locking script
+        val type = (version shr 3) and 0x1f
+        val addressType = when {
+            type == 0 || cashTokens && type == 2 -> AddressType.PubKeyHash
+            type == 1 || cashTokens && type == 3 -> AddressType.ScriptHash
             else -> throw AddressFormatException("Unknown Address Type")
         }
 
@@ -115,7 +124,19 @@ class CashAddressConverter(addressSegwitHrp: String) : Bech32AddressConverter(ad
             throw AddressFormatException("Data length ${data.size} != hash size $hashSize")
         }
 
+        // Funds sent to a hash of any other size can not be spent
+        if (hashSize != 20 && !(hashSize == 32 && cashTokens && addressType == AddressType.ScriptHash)) {
+            throw AddressFormatException("Unsupported hash size $hashSize")
+        }
+
         return CashAddress(correctedAddress, data.copyOfRange(1, data.size), version, addressType)
+    }
+
+    /**
+     * @return The same address in the form that tells a sender that the wallet knows tokens
+     */
+    fun tokenAware(address: CashAddress): CashAddress {
+        return encode(address.lockingScriptPayload, address.type, address.type.ordinal + 2)
     }
 
     override fun convert(lockingScriptPayload: ByteArray, scriptType: ScriptType): CashAddress {
@@ -123,9 +144,14 @@ class CashAddressConverter(addressSegwitHrp: String) : Bech32AddressConverter(ad
             ScriptType.P2PKH,
             ScriptType.P2PK -> AddressType.PubKeyHash
             ScriptType.P2SH -> AddressType.ScriptHash
+            ScriptType.P2SH32 -> if (cashTokens) AddressType.ScriptHash else throw AddressFormatException("Unknown Address Type")
             else -> throw AddressFormatException("Unknown Address Type")
         }
 
+        return encode(lockingScriptPayload, addressType, addressType.ordinal)
+    }
+
+    private fun encode(lockingScriptPayload: ByteArray, addressType: AddressType, versionType: Int): CashAddress {
         val payloadSize = lockingScriptPayload.size
         val encodedSize = when (payloadSize * 8) {
             160 -> 0
@@ -139,7 +165,7 @@ class CashAddressConverter(addressSegwitHrp: String) : Bech32AddressConverter(ad
             else -> throw AddressFormatException("Invalid address length")
         }
 
-        val version = (addressType.ordinal shl 3) or encodedSize
+        val version = (versionType shl 3) or encodedSize
         val data = byteArrayOf(version.toByte()) + lockingScriptPayload
 
         // Reserve the number of bytes required for a 5-bit packed version of a

@@ -2,6 +2,7 @@ package io.horizontalsystems.bitcoincore.core
 
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.bitcoincore.io.BitcoinInput
+import io.horizontalsystems.bitcoincore.models.CashToken
 import io.horizontalsystems.bitcoincore.models.InvalidTransaction
 import io.horizontalsystems.bitcoincore.models.Transaction
 import io.horizontalsystems.bitcoincore.models.TransactionInfo
@@ -32,15 +33,17 @@ class BaseTransactionInfoConverter(private val pluginManager: PluginManager) {
         fullTransaction.inputs.forEach { input ->
             var mine = false
             var value: Long? = null
+            var cashToken: CashToken? = null
 
             if (input.previousOutput != null) {
                 value = input.previousOutput.value
+                cashToken = input.previousOutput.cashToken
                 if (input.previousOutput.publicKeyPath != null) {
                     mine = true
                 }
             }
 
-            inputsInfo.add(TransactionInputInfo(mine, value, input.input.address))
+            inputsInfo.add(TransactionInputInfo(mine, value, input.input.address, cashToken))
         }
 
         fullTransaction.outputs.forEach { output ->
@@ -51,7 +54,8 @@ class BaseTransactionInfoConverter(private val pluginManager: PluginManager) {
                     memo = parseMemo(output),
                     pluginId = output.pluginId,
                     pluginDataString = output.pluginData,
-                    pluginData = pluginManager.parsePluginData(output, transaction.timestamp))
+                    pluginData = pluginManager.parsePluginData(output, transaction.timestamp),
+                    cashToken = output.cashToken)
 
             outputsInfo.add(outputInfo)
         }

@@ -27,11 +27,15 @@ import io.horizontalsystems.bitcoincore.managers.ApiSyncStateManager
 import io.horizontalsystems.bitcoincore.managers.Bip44RestoreKeyConverter
 import io.horizontalsystems.bitcoincore.managers.BlockchairCashRestoreKeyConverter
 import io.horizontalsystems.bitcoincore.models.Address
+import io.horizontalsystems.bitcoincore.models.BalanceInfo
 import io.horizontalsystems.bitcoincore.models.Checkpoint
+import io.horizontalsystems.bitcoincore.models.TransactionDataSortType
 import io.horizontalsystems.bitcoincore.models.WatchAddressPublicKey
 import io.horizontalsystems.bitcoincore.network.Network
 import io.horizontalsystems.bitcoincore.storage.CoreDatabase
+import io.horizontalsystems.bitcoincore.storage.FullTransaction
 import io.horizontalsystems.bitcoincore.storage.Storage
+import io.horizontalsystems.bitcoincore.transactions.builder.CashTokenTransactionBuilder
 import io.horizontalsystems.bitcoincore.utils.AddressConverterChain
 import io.horizontalsystems.bitcoincore.utils.Base58AddressConverter
 import io.horizontalsystems.bitcoincore.utils.CashAddressConverter
@@ -159,6 +163,36 @@ class BitcoinCashKit : AbstractKit {
             peerSize = peerSize,
             confirmationsThreshold = confirmationsThreshold
         )
+    }
+
+    /**
+     * Balance of every token in its smallest unit, by category. Tokens beside an NFT are not counted.
+     */
+    val tokenBalances: Map<String, BalanceInfo>
+        get() = bitcoinCore.cashTokenBalances
+
+    /**
+     * The receive address in the form that wallets with token support ask for. It receives coins too.
+     */
+    fun receiveTokenAddress(): String {
+        val converter = CashAddressConverter(network.addressSegwitHrp)
+        return converter.tokenAware(converter.convert(receiveAddress())).stringValue
+    }
+
+    /**
+     * Sends tokens. The fee is paid in coins, and every output with tokens holds 1000 satoshis too.
+     * @throws CashTokenTransactionBuilder.BuildError
+     */
+    fun sendToken(address: String, category: String, amount: Long, feeRate: Int, sortType: TransactionDataSortType): FullTransaction {
+        return bitcoinCore.sendCashToken(address, category, amount, feeRate, sortType)
+    }
+
+    /**
+     * The fee in satoshis that [sendToken] would pay.
+     * @throws CashTokenTransactionBuilder.BuildError
+     */
+    fun sendTokenFee(address: String, category: String, amount: Long, feeRate: Int): Long {
+        return bitcoinCore.cashTokenFee(address, category, amount, feeRate)
     }
 
     private fun bitcoinCore(

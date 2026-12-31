@@ -186,7 +186,7 @@ class ECashKit : AbstractKit {
 
         //  extending bitcoinCore
 
-        bitcoinCore.prependAddressConverter(CashAddressConverter(network.addressSegwitHrp))
+        bitcoinCore.prependAddressConverter(CashAddressConverter(network.addressSegwitHrp, cashTokens = false))
         bitcoinCore.addRestoreKeyConverter(
             ECashRestoreKeyConverter(bitcoinCoreBuilder.addressConverter, purpose)
         )
@@ -196,7 +196,7 @@ class ECashKit : AbstractKit {
 
     private fun parseAddress(address: String, network: Network): Address {
         val addressConverter = AddressConverterChain().apply {
-            prependConverter(CashAddressConverter(network.addressSegwitHrp))
+            prependConverter(CashAddressConverter(network.addressSegwitHrp, cashTokens = false))
             prependConverter(Base58AddressConverter(network.addressVersion, network.addressScriptVersion))
         }
         return addressConverter.convert(address)
@@ -287,7 +287,7 @@ class ECashKit : AbstractKit {
         private fun addressConverter(network: Network): AddressConverterChain {
             val addressConverter = AddressConverterChain()
 
-            val bech32 = CashAddressConverter(network.addressSegwitHrp)
+            val bech32 = CashAddressConverter(network.addressSegwitHrp, cashTokens = false)
             addressConverter.prependConverter(bech32)
 
             return addressConverter

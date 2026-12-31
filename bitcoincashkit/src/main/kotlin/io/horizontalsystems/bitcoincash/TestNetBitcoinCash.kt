@@ -21,6 +21,7 @@ class TestNetBitcoinCash : Network() {
     override val dustRelayTxFee = 1000 // https://github.com/Bitcoin-ABC/bitcoin-abc/blob/master/src/policy/policy.h#L78
     override val sigHashForked = true
     override val sigHashValue = Sighash.FORKID or Sighash.ALL
+    override val cashTokens = true
 
     override var dnsSeeds = listOf(
             "testnet-seed.bitcoinabc.org",          // Bitcoin ABC seeder

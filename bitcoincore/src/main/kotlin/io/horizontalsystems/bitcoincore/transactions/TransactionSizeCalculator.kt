@@ -28,6 +28,7 @@ class TransactionSizeCalculator {
             ScriptType.P2PK to 35,
             ScriptType.P2PKH to 25,
             ScriptType.P2SH to 23,
+            ScriptType.P2SH32 to 35,
             ScriptType.P2WPKH to 22,
             ScriptType.P2WSH to 34,
             ScriptType.P2WPKHSH to 23,
@@ -100,7 +101,7 @@ class TransactionSizeCalculator {
             outputWeight += when (output.scriptType) {
                 ScriptType.NULL_DATA -> outputSize(lockingScriptSize = output.lockingScript.size) * 4
                 ScriptType.UNKNOWN -> throw IllegalStateException("Unknown output script type")
-                else -> outputSize(output.scriptType) * 4
+                else -> (outputSize(output.scriptType) + (output.cashToken?.serialize()?.size ?: 0)) * 4
             }
         }
 

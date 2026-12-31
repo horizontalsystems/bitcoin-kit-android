@@ -45,7 +45,7 @@ public class BitcoinInput implements AutoCloseable {
             return (ch2 << 8) + (ch1 << 0);
         }
         if (ch == 0xfe) {
-            return readInt();
+            return readUnsignedInt();
         }
         return readLong();
     }

@@ -2,6 +2,7 @@ package io.horizontalsystems.bitcoincore.utils
 
 import io.horizontalsystems.bitcoincore.exceptions.AddressFormatException
 import io.horizontalsystems.bitcoincore.extensions.hexToByteArray
+import io.horizontalsystems.bitcoincore.extensions.toHexString
 import io.horizontalsystems.bitcoincore.models.Address
 import io.horizontalsystems.bitcoincore.transactions.scripts.ScriptType
 import org.junit.Assert.assertEquals
@@ -33,6 +34,8 @@ object CashAddressConverterTest : Spek({
             fail("Expected an AddressFormatException to be thrown")
         }
     }
+
+    fun lockingScript(addressString: String) = converter.convert(addressString).lockingScript.toHexString()
 
     describe("CashAddressConverter") {
 
@@ -93,6 +96,69 @@ object CashAddressConverterTest : Spek({
             hashToAddress("D0F346310D5513D9E01E299978624BA883E6BDA8F4C60883C10F28C2967E67EC77ECC7EEEAEAFC6DA89FAD72D11AC961E164678B868AEEEC5F2C1DA08884175B", "bitcoincash", "bitcoincash:qlg0x333p4238k0qrc5ej7rzfw5g8e4a4r6vvzyrcy8j3s5k0en7calvclhw46hudk5flttj6ydvjc0pv3nchp52amk97tqa5zygg96mtky5sv5w", ScriptType.P2PKH)
             hashToAddress("D0F346310D5513D9E01E299978624BA883E6BDA8F4C60883C10F28C2967E67EC77ECC7EEEAEAFC6DA89FAD72D11AC961E164678B868AEEEC5F2C1DA08884175B", "bchtest", "bchtest:plg0x333p4238k0qrc5ej7rzfw5g8e4a4r6vvzyrcy8j3s5k0en7calvclhw46hudk5flttj6ydvjc0pv3nchp52amk97tqa5zygg96mc773cwez", ScriptType.P2SH)
             hashToAddress("D0F346310D5513D9E01E299978624BA883E6BDA8F4C60883C10F28C2967E67EC77ECC7EEEAEAFC6DA89FAD72D11AC961E164678B868AEEEC5F2C1DA08884175B", "pref", "pref:plg0x333p4238k0qrc5ej7rzfw5g8e4a4r6vvzyrcy8j3s5k0en7calvclhw46hudk5flttj6ydvjc0pv3nchp52amk97tqa5zygg96mg7pj3lh8", ScriptType.P2SH)
+        }
+
+        // The following test cases are from the CashTokens spec
+        // https://github.com/cashtokens/cashtokens/blob/master/test-vectors/cashaddr.json
+
+        it("convert_token_aware_p2pkh") {
+            converter = CashAddressConverter(hrp)
+
+            val script = "76a914f5bf48b397dae70be82b3cca4793f8eb2b6cdac988ac"
+            assertEquals(script, lockingScript("bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2"))
+            assertEquals(script, lockingScript("bitcoincash:zr6m7j9njldwwzlg9v7v53unlr4jkmx6eycnjehshe"))
+        }
+
+        it("convert_token_aware_p2sh") {
+            converter = CashAddressConverter(hrp)
+
+            val script = "a9147ae04d57f57b55d1e1bf05d3d6cd0c7c5a8411c687"
+            assertEquals(script, lockingScript("bitcoincash:ppawqn2h74a4t50phuza84kdp3794pq3ccvm92p8sh"))
+            assertEquals(script, lockingScript("bitcoincash:rpawqn2h74a4t50phuza84kdp3794pq3cct3k50p0y"))
+        }
+
+        it("convert_p2sh32") {
+            converter = CashAddressConverter(hrp)
+
+            val script = "aa20000000000000000000000000000012345678900000000000000000000000000087"
+            assertEquals(script, lockingScript("bitcoincash:pvqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqqqqqqqqpkp7fqn0"))
+            assertEquals(script, lockingScript("bitcoincash:rvqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqqqqqqqqn9alsp2y"))
+        }
+
+        it("convert_p2sh32_bytes") {
+            converter = CashAddressConverter(hrp)
+
+            val payload = "0000000000000000000000000000123456789000000000000000000000000000".hexToByteArray()
+            val address = converter.convert(payload, ScriptType.P2SH32)
+
+            assertEquals("bitcoincash:pvqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqqqqqqqqpkp7fqn0", address.stringValue)
+            assertEquals(ScriptType.P2SH32, address.scriptType)
+        }
+
+        it("convert_unsupported") {
+            converter = CashAddressConverter(hrp)
+
+            // type 4
+            stringToAddress("bitcoincash:yr6m7j9njldwwzlg9v7v53unlr4jkmx6ey3dwj96l9")
+            // 32-byte public key hash, plain and token-aware
+            stringToAddress("bitcoincash:qvqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqqqqqqqqgt0235t7")
+            stringToAddress("bitcoincash:zvqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqqqqqqqq6cntg4j4")
+            // script hash of 24, 28 and 40 bytes
+            stringToAddress("bitcoincash:pyqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqdl9jpvr8")
+            stringToAddress("bitcoincash:rgqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqq0qs5um0k")
+            stringToAddress("bitcoincash:psqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr34x0ue8")
+        }
+
+        it("convert_ecash") {
+            converter = CashAddressConverter("ecash", cashTokens = false)
+
+            assertEquals("76a914f5bf48b397dae70be82b3cca4793f8eb2b6cdac988ac", lockingScript("ecash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eyx54vzvwa"))
+            assertEquals("a914f5bf48b397dae70be82b3cca4793f8eb2b6cdac987", lockingScript("ecash:pr6m7j9njldwwzlg9v7v53unlr4jkmx6ey33gr904q"))
+
+            // token-aware and 32-byte script hash addresses do not exist on eCash
+            stringToAddress("ecash:zr6m7j9njldwwzlg9v7v53unlr4jkmx6eyp7xjv23w")
+            stringToAddress("ecash:rr6m7j9njldwwzlg9v7v53unlr4jkmx6eykmmatf2n")
+            stringToAddress("ecash:pvqqqqqqqqqqqqqqqqqqqqqqzg69v7ysqqqqqqqqqqqqqqqqqqqqqmtx4p8t9")
         }
     }
 })

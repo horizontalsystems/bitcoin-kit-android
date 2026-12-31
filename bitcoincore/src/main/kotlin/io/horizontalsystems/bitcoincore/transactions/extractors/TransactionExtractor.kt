@@ -14,6 +14,7 @@ import io.horizontalsystems.bitcoincore.transactions.scripts.OP_ENDIF
 import io.horizontalsystems.bitcoincore.transactions.scripts.OP_EQUAL
 import io.horizontalsystems.bitcoincore.transactions.scripts.OP_EQUALVERIFY
 import io.horizontalsystems.bitcoincore.transactions.scripts.OP_HASH160
+import io.horizontalsystems.bitcoincore.transactions.scripts.OP_HASH256
 import io.horizontalsystems.bitcoincore.transactions.scripts.OP_RETURN
 import io.horizontalsystems.bitcoincore.transactions.scripts.OpCodes
 import io.horizontalsystems.bitcoincore.transactions.scripts.Script
@@ -26,7 +27,8 @@ class TransactionExtractor(
     private val addressConverter: IAddressConverter,
     private val storage: IStorage,
     private val pluginManager: PluginManager,
-    private val metadataExtractor: TransactionMetadataExtractor
+    private val metadataExtractor: TransactionMetadataExtractor,
+    private val cashTokens: Boolean = false
 ) {
 
     fun extractOutputs(transaction: FullTransaction) {
@@ -35,7 +37,7 @@ class TransactionExtractor(
             val payload: ByteArray
             val scriptType: ScriptType
 
-            val lockingScript = output.lockingScript
+            val lockingScript = lockingScriptWithoutToken(output)
 
             if (isP2PKH(lockingScript)) {
                 payload = lockingScript.copyOfRange(3, 23)
@@ -46,6 +48,9 @@ class TransactionExtractor(
             } else if (isP2SH(lockingScript)) {
                 payload = lockingScript.copyOfRange(2, lockingScript.size - 1)
                 scriptType = ScriptType.P2SH
+            } else if (isP2SH32(lockingScript)) {
+                payload = lockingScript.copyOfRange(2, lockingScript.size - 1)
+                scriptType = ScriptType.P2SH32
             } else if (isP2WPKH(lockingScript)) {
                 payload = lockingScript.copyOfRange(2, lockingScript.size)
                 scriptType = ScriptType.P2WPKH
@@ -143,6 +148,12 @@ class TransactionExtractor(
         }
     }
 
+    private fun lockingScriptWithoutToken(output: TransactionOutput): ByteArray {
+        val token = (if (cashTokens) output.cashToken else null) ?: return output.lockingScript
+
+        return output.lockingScript.drop(token.serialize().size).toByteArray()
+    }
+
     private fun getPublicKey(output: TransactionOutput): PublicKey? {
         val payload = output.lockingScriptPayload ?: return null
 
@@ -191,6 +202,14 @@ class TransactionExtractor(
         return (lockingScript.size == 23 &&
                 lockingScript[0] == OP_HASH160.toByte() &&
                 lockingScript[1] == 20.toByte() &&
+                lockingScript[lockingScript.size - 1] == OP_EQUAL.toByte())
+    }
+
+    // 35 bytes script: AA 20 {32-byte-script-hash} 87
+    private fun isP2SH32(lockingScript: ByteArray): Boolean {
+        return (lockingScript.size == 35 &&
+                lockingScript[0] == OP_HASH256.toByte() &&
+                lockingScript[1] == 32.toByte() &&
                 lockingScript[lockingScript.size - 1] == OP_EQUAL.toByte())
     }
 

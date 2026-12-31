@@ -69,15 +69,19 @@ class CashAddress(
     val type: AddressType
 ) : Address {
 
+    val tokenAware: Boolean
+        get() = version shr 3 >= 2
+
     override val scriptType: ScriptType
         get() = when (type) {
             AddressType.PubKeyHash -> ScriptType.P2PKH
-            AddressType.ScriptHash -> ScriptType.P2SH
+            AddressType.ScriptHash -> if (lockingScriptPayload.size == 32) ScriptType.P2SH32 else ScriptType.P2SH
         }
 
     override val lockingScript: ByteArray
-        get() = when (type) {
-            AddressType.PubKeyHash -> OpCodes.p2pkhStart + OpCodes.push(lockingScriptPayload) + OpCodes.p2pkhEnd
-            AddressType.ScriptHash -> OpCodes.p2pshStart + OpCodes.push(lockingScriptPayload) + OpCodes.p2pshEnd
+        get() = when (scriptType) {
+            ScriptType.P2PKH -> OpCodes.p2pkhStart + OpCodes.push(lockingScriptPayload) + OpCodes.p2pkhEnd
+            ScriptType.P2SH32 -> OpCodes.p2sh32Start + OpCodes.push(lockingScriptPayload) + OpCodes.p2pshEnd
+            else -> OpCodes.p2pshStart + OpCodes.push(lockingScriptPayload) + OpCodes.p2pshEnd
         }
 }

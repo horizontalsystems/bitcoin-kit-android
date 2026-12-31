@@ -209,5 +209,22 @@ object TransactionExtractorTest : Spek({
 //            // assertEquals("mh8YhPYEAYs3E7EVyKtB5xrcfMExkkdEMF", fullTransaction.outputs[1].address)
 //        }
 //    }
-})
 
+    describe("#extractOutputs") {
+        it("extractOutputs_P2SH32") {
+            transactionOutput = TransactionOutput().apply {
+                lockingScript = "aa20000000000000000000000000000012345678900000000000000000000000000087".hexToByteArray()
+            }
+            fullTransaction = FullTransaction(Transaction(), listOf(), listOf(transactionOutput))
+            extractor = TransactionExtractor(addressConverter, storage, pluginManager, mock())
+
+            extractor.extractOutputs(fullTransaction)
+
+            assertEquals(ScriptType.P2SH32, transactionOutput.scriptType)
+            assertEquals(
+                "0000000000000000000000000000123456789000000000000000000000000000",
+                transactionOutput.lockingScriptPayload?.toHexString()
+            )
+        }
+    }
+})

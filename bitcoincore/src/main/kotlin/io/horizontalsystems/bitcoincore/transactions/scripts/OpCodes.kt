@@ -270,6 +270,7 @@ object OpCodes {
     val p2pkhStart = byteArrayOf(OP_DUP.toByte(), OP_HASH160.toByte())
     val p2pkhEnd = byteArrayOf(OP_EQUALVERIFY.toByte(), OP_CHECKSIG.toByte())
     val p2pshStart = byteArrayOf(OP_HASH160.toByte())
+    val p2sh32Start = byteArrayOf(OP_HASH256.toByte())
     val p2pshEnd = byteArrayOf(OP_EQUAL.toByte())
 
     //  Converts the given OpCode into a string (eg "0", "PUSHDATA", or "NON_OP(10)")
